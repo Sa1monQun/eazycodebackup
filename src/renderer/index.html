@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>代码备份工具</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo"></span>
+    <h1>代码备份工具</h1>
+  </div>
+  <div id="env-status" class="env-status">检查环境…</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="backup">备份到 GitHub</button>
+  <button class="tab" data-tab="pull">从 GitHub 拉取</button>
+</nav>
+
+<main>
+  <!-- ========== 备份 ========== -->
+  <section id="tab-backup" class="tab-panel active">
+    <div class="row">
+      <label>本地目录</label>
+      <div class="input-row">
+        <input type="text" id="b-dir" placeholder="选择要备份的项目目录" readonly>
+        <button id="b-pick" class="btn">选择…</button>
+      </div>
+    </div>
+
+    <div id="b-preflight" class="preflight hidden"></div>
+
+    <div class="row">
+      <label>备份目标</label>
+      <div class="mode-switch">
+        <label class="radio"><input type="radio" name="b-mode" value="existing" checked> 备份到已有仓库</label>
+        <label class="radio"><input type="radio" name="b-mode" value="new"> 新建仓库</label>
+      </div>
+    </div>
+
+    <div id="b-existing" class="mode-body">
+      <div class="row">
+        <label>仓库</label>
+        <div class="input-row">
+          <select id="b-repo-select">
+            <option value="">加载中…</option>
+          </select>
+          <input type="text" id="b-repo-url" placeholder="或粘贴 owner/repo 或仓库地址">
+        </div>
+      </div>
+    </div>
+
+    <div id="b-new" class="mode-body hidden">
+      <div class="row">
+        <label>仓库名</label>
+        <input type="text" id="b-new-name" placeholder="例如 my-project">
+      </div>
+      <div class="row">
+        <label>可见性</label>
+        <div class="mode-switch">
+          <label class="radio"><input type="radio" name="b-vis" value="private" checked> 私有（推荐）</label>
+          <label class="radio"><input type="radio" name="b-vis" value="public"> 公开</label>
+        </div>
+      </div>
+      <div class="row">
+        <label>描述</label>
+        <input type="text" id="b-new-desc" placeholder="可选">
+      </div>
+    </div>
+
+    <div class="row">
+      <label>快照保留数量</label>
+      <div class="input-row narrow">
+        <input type="number" id="b-keep" value="30" min="1" max="200">
+        <span class="unit">个快照</span>
+      </div>
+    </div>
+
+    <button id="b-run" class="btn primary large">开始备份</button>
+  </section>
+
+  <!-- ========== 拉取 ========== -->
+  <section id="tab-pull" class="tab-panel">
+    <div class="row">
+      <label>来源仓库</label>
+      <div class="input-row">
+        <select id="p-repo-select">
+          <option value="">加载中…</option>
+        </select>
+        <input type="text" id="p-repo-url" placeholder="或粘贴 owner/repo 或仓库地址">
+      </div>
+    </div>
+
+    <div class="row">
+      <label>拉取到</label>
+      <div class="input-row">
+        <input type="text" id="p-dir" placeholder="选择本地文件夹" readonly>
+        <button id="p-pick" class="btn">选择…</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>目标目录非空时</label>
+      <div class="mode-switch">
+        <label class="radio"><input type="radio" name="p-merge" value="strict" checked> 停止并提示</label>
+        <label class="radio"><input type="radio" name="p-merge" value="allow"> 合并到已有内容</label>
+      </div>
+      <p class="hint" id="p-merge-hint">合并模式会用远程版本覆盖同名文件，本地独有文件保留，操作前会再次确认。</p>
+    </div>
+
+    <div class="row">
+      <label>版本</label>
+      <div class="mode-switch">
+        <label class="radio"><input type="radio" name="p-ref" value="" checked> 默认分支</label>
+        <label class="radio"><input type="radio" name="p-ref" value="tag"> 指定快照</label>
+      </div>
+    </div>
+
+    <div id="p-tag-row" class="row hidden">
+      <label>快照 tag</label>
+      <input type="text" id="p-tag" placeholder="例如 backup-20261203-092300">
+    </div>
+
+    <button id="p-run" class="btn primary large">开始拉取</button>
+  </section>
+</main>
+
+<!-- 执行日志 -->
+<div id="log-panel" class="log-panel hidden">
+  <div class="log-head">
+    <span id="log-title">执行日志</span>
+    <button id="log-close" class="btn tiny">关闭</button>
+  </div>
+  <div id="log-body" class="log-body"></div>
+</div>
+
+<!-- 错误提示 -->
+<div id="error-modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-title" id="err-title">操作失败</div>
+    <div class="modal-hint" id="err-hint"></div>
+    <pre class="modal-detail" id="err-detail"></pre>
+    <div class="modal-actions">
+      <a id="err-link" class="link hidden" href="#" target="_blank">打开仓库页面</a>
+      <button id="err-close" class="btn primary">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- 合并到非空目录的二次确认 -->
+<div id="confirm-modal" class="modal hidden">
+  <div class="modal-card confirm-card">
+    <div class="modal-title warn">确认合并到非空目录</div>
+    <div class="confirm-summary" id="cf-summary"></div>
+
+    <div id="cf-warn" class="confirm-warn hidden"></div>
+
+    <div class="confirm-lists">
+      <div class="confirm-list-box" id="cf-overwrite-box">
+        <div class="confirm-list-title">
+          将被覆盖的文件 <span class="badge danger" id="cf-overwrite-count">0</span>
+        </div>
+        <ul class="confirm-list" id="cf-overwrite"></ul>
+      </div>
+      <div class="confirm-list-box" id="cf-keep-box">
+        <div class="confirm-list-title">
+          保留的本地文件 <span class="badge ok" id="cf-keep-count">0</span>
+        </div>
+        <ul class="confirm-list" id="cf-keep"></ul>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="cf-cancel" class="btn">取消</button>
+      <button id="cf-confirm" class="btn danger">确认合并</button>
+    </div>
+  </div>
+</div>
+
+<script src="renderer.js"></script>
+</body>
+</html>

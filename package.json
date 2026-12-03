@@ -1,0 +1,44 @@
+{
+  "name": "code-backup-tool",
+  "version": "1.0.0",
+  "description": "本地代码备份到 GitHub / 从 GitHub 拉取到本地的桌面工具",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "node scripts/smoke.js",
+    "dist": "electron-builder --win --x64"
+  },
+  "author": "Sa1monQun",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.github.codebackup.tool",
+    "productName": "代码备份工具",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "CodeBackupTool-${version}-setup.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "代码备份工具",
+      "uninstallDisplayName": "代码备份工具 ${version}"
+    },
+    "forceCodeSigning": false
+  }
+}

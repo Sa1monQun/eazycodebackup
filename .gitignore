@@ -1,0 +1,17 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.shots/
+.testdata/
+.tarTest/
+.testinstall/
+
+# WorkBuddy 本地数据（含账号、环境配置等内部信息，禁止上传）
+.workbuddy/
+
+# Electron 缓存
+*.log
+
+# 系统
+Thumbs.db
+.DS_Store
