@@ -35,6 +35,7 @@
 |---|---|
 | **零配置登录** | 复用 Git for Windows 内置的 Git Credential Manager，不注册 OAuth 应用 |
 | **智能 .gitignore** | 自动识别 Node / Python / Java / Go / Rust / PHP / C# 项目并生成对应模板 |
+| **尊重你的 .gitignore** | 你排除掉的文件不会被备份，支持 `!` `/` `**` `*` `?` `[...]` 等语法 |
 | **敏感文件保护** | `.env`、`*.pem`、`id_rsa`、`.npmrc` 等默认不上传，可逐一勾选纳入 |
 | **大文件拦截** | 超过 100MB 的文件提交前识别并跳过，明确列出（GitHub 硬限制） |
 | **时间戳快照** | 每次备份打一个 `backup-YYYYMMDD-HHmmss` 标签，默认保留最近 30 个 |
@@ -125,6 +126,7 @@ src/
 │   ├── menu.js                中文应用菜单
 │   ├── backup.js              备份 / 拉取流程编排
 │   ├── git.js                 git 命令封装
+│   ├── gitignore.js           .gitignore 规则解析
 │   ├── github.js              GitHub API 客户端 + 凭据获取
 │   ├── transport-api.js       Git Data API 传输层
 │   ├── transport-push.js      增量推送（blob → tree → commit）

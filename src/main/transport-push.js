@@ -17,6 +17,7 @@ const crypto = require('crypto');
 
 const transport = require('./transport-api');
 const git = require('./git');
+const gitignore = require('./gitignore');
 
 /**
  * 计算本地文件的 git blob sha。
@@ -30,18 +31,27 @@ function gitBlobSha(buf) {
 /**
  * 递归收集本地需要纳入的文件。
  *
+ * 遵守项目自己的 .gitignore —— 用户排除掉的东西不应该被备份上去。
+ * 同时跳过常见的依赖/构建目录（即使 .gitignore 没写）。
+ *
  * @param {string} dir 本地目录
  * @param {object} opts
  *   - exclude: 额外排除的路径（相对路径数组）
- *   - skipDirs: 要跳过的目录名
+ *   - respectGitignore: 是否遵守 .gitignore（默认 true）
  * @returns {Array<{path:string, fullPath:string, size:number}>}
  */
 function collectFiles(dir, opts = {}) {
   const skipDirs = new Set([
     '.git', 'node_modules', '.venv', 'venv', 'dist', 'build', 'out', 'target',
-    '__pycache__', '.idea', '.vscode', '.next', '.nuxt', '.gradle', 'vendor', '.pytest_cache'
+    '__pycache__', '.idea', '.vscode', '.next', '.nuxt', '.gradle', 'vendor',
+    '.pytest_cache', '.workbuddy', '.tox', '.mypy_cache', '.ruff_cache', 'coverage'
   ]);
   const exclude = new Set((opts.exclude || []).map((p) => p.replace(/\\/g, '/')));
+  const respectGitignore = opts.respectGitignore !== false;
+  const { rules } = respectGitignore
+    ? gitignore.loadIgnoreRules(dir)
+    : { rules: [] };
+
   const files = [];
 
   function walk(current, depth) {
@@ -59,10 +69,14 @@ function collectFiles(dir, opts = {}) {
 
       if (entry.isDirectory()) {
         if (skipDirs.has(entry.name)) continue;
+        // 目录本身被忽略则整棵子树都跳过
+        if (respectGitignore && gitignore.isIgnored(rel, true, rules)) continue;
         walk(full, depth + 1);
         continue;
       }
       if (!entry.isFile()) continue;
+
+      if (respectGitignore && gitignore.isIgnored(rel, false, rules)) continue;
 
       let size = 0;
       try {
